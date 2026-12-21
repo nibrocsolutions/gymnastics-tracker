@@ -94,21 +94,64 @@ function paintGymnast(gymnast) {
   if (label) label.textContent = gymnast?.name ? `${gymnast.name} · CGA` : "Ella Corbin · CGA";
 }
 
+function loadPhoto(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That photo could not be opened. Open it in Photos so it finishes downloading, then try again."));
+    img.src = url;
+  });
+}
+
+function canvasBlob(canvas) {
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+}
+
+async function prepareProfilePhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadPhoto(url);
+    const maxSide = 1280;
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxSide / Math.max(width, height, 1));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await canvasBlob(canvas);
+    if (!blob) throw new Error("That photo could not be prepared.");
+    return new File([blob], "profile.jpg", { type: "image/jpeg" });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function bindProfilePhoto(gymnast) {
   const input = document.getElementById("profile-file");
   if (!input || !gymnast?.id) return;
   input.addEventListener("change", async () => {
     const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
-    const body = new FormData();
-    body.append("photo", file);
     toast("Saving profile picture…");
     try {
+      let photo = file;
+      try {
+        photo = await prepareProfilePhoto(file);
+      } catch (error) {
+        if (!file.size) throw error;
+      }
+      const body = new FormData();
+      body.append("photo", photo, photo.name || "profile.jpg");
       await api(`/api/gymnasts/${gymnast.id}/photo`, { method: "POST", body });
       toast("Profile picture saved");
       render();
     } catch (error) {
-      toast(error.message);
+      const message = /load failed|failed to fetch|networkerror/i.test(error.message || "")
+        ? "The iPhone could not send that photo. Open it in Photos so it finishes downloading, then try again."
+        : error.message;
+      toast(message);
     }
   });
 }

@@ -192,11 +192,13 @@ def save_profile_photo(data: bytes) -> str:
         raise MediaError("That photo was empty.")
     try:
         image = Image.open(BytesIO(data))
+        image.draft("RGB", (1024, 1024))
         image.load()
+        image = ImageOps.exif_transpose(image) or image
+        image.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        rgb = image.convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
         raise MediaError("That photo could not be opened. Try JPEG or HEIC from the iPhone.") from exc
-    image = ImageOps.exif_transpose(image) or image
-    rgb = image.convert("RGB")
     side = min(rgb.size)
     left = (rgb.width - side) // 2
     top = (rgb.height - side) // 2

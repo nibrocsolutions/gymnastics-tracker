@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, joinedload
@@ -26,6 +28,7 @@ from app.service import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _meet(db: Session, meet_id: int) -> Meet:
@@ -109,7 +112,11 @@ async def upload_gymnast_photo(gymnast_id: int, photo: UploadFile = File(...), d
     try:
         name = save_profile_photo(await photo.read())
     except MediaError as exc:
+        logger.warning("Profile photo rejected for gymnast %s: %s", gymnast_id, exc)
         raise HTTPException(400, str(exc)) from exc
+    except Exception as exc:
+        logger.exception("Profile photo failed for gymnast %s", gymnast_id)
+        raise HTTPException(400, "That photo could not be opened. Try JPEG or HEIC from the iPhone.") from exc
     previous = row.photo_name
     row.photo_name = name
     db.commit()
