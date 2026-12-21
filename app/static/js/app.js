@@ -42,7 +42,11 @@ async function api(path, options = {}) {
     data = { detail: text };
   }
   if (!response.ok) {
-    throw new Error(data?.detail || "Something went wrong.");
+    const detail = typeof data?.detail === "string" ? data.detail : "";
+    if (/cloudfront/i.test(detail)) {
+      throw new Error("CloudFront blocked that photo before it reached Meet Day.");
+    }
+    throw new Error(detail.slice(0, 240) || "Something went wrong.");
   }
   return data;
 }
@@ -103,24 +107,39 @@ function loadPhoto(url) {
   });
 }
 
-function canvasBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+function canvasBlob(canvas, quality) {
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+}
+
+async function smallJpeg(img) {
+  const width = img.naturalWidth || img.width;
+  const height = img.naturalHeight || img.height;
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("2d");
+  let side = 256;
+  let blob = null;
+  while (side >= 96) {
+    const scale = Math.min(1, side / Math.max(width, height, 1));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    context.drawImage(img, 0, 0, canvas.width, canvas.height);
+    let quality = 0.72;
+    while (quality >= 0.34) {
+      blob = await canvasBlob(canvas, quality);
+      if (blob && blob.size <= 6000) return blob;
+      quality -= 0.08;
+    }
+    side = Math.round(side * 0.75);
+  }
+  if (!blob) throw new Error("That photo could not be prepared.");
+  return blob;
 }
 
 async function prepareProfilePhoto(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadPhoto(url);
-    const maxSide = 1280;
-    const width = img.naturalWidth || img.width;
-    const height = img.naturalHeight || img.height;
-    const scale = Math.min(1, maxSide / Math.max(width, height, 1));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-    const blob = await canvasBlob(canvas);
-    if (!blob) throw new Error("That photo could not be prepared.");
+    const blob = await smallJpeg(img);
     return new File([blob], "profile.jpg", { type: "image/jpeg" });
   } finally {
     URL.revokeObjectURL(url);
@@ -136,14 +155,9 @@ function bindProfilePhoto(gymnast) {
     if (!file) return;
     toast("Saving profile picture…");
     try {
-      let photo = file;
-      try {
-        photo = await prepareProfilePhoto(file);
-      } catch (error) {
-        if (!file.size) throw error;
-      }
+      const photo = await prepareProfilePhoto(file);
       const body = new FormData();
-      body.append("photo", photo, photo.name || "profile.jpg");
+      body.append("photo", photo, "profile.jpg");
       await api(`/api/gymnasts/${gymnast.id}/photo`, { method: "POST", body });
       toast("Profile picture saved");
       render();
