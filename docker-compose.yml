@@ -14,6 +14,8 @@ services:
       PORT: "8093"
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8093}
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-400}
+      SCORE_SYNC_ENABLED: ${SCORE_SYNC_ENABLED:-true}
+      SCORE_SYNC_HOURS: ${SCORE_SYNC_HOURS:-24}
     restart: unless-stopped
 
 volumes:

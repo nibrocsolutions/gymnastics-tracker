@@ -41,6 +41,7 @@ MEETS = [
             ("Rose's meet page", "https://rosesgymnastics.com/its-snow-much-fun/"),
             ("Meet Scorebook", "https://meetscorebook.com/gymnast/163984-ella-corbin"),
             ("MyMeetScores", "https://www.mymeetscores.com/mmsmeet4.pl?meetid=1000004936"),
+            ("ScoreKing results", "https://scoreking.com/meet.php?m=2025_It's_Snow_Much_Fun!"),
         ],
         "score": {
             "vault": 9.025,
@@ -70,7 +71,7 @@ MEETS = [
         "state": "NC",
         "address": "1802 Old Fire Tower Rd, Greenville, NC 27858",
         "summary": "Season opener on the CGA team sheet. Public listings call it the 2026 It's Snow Much Fun NC AAU Qualifier, with a Heart of Giving spare-change drive for animal shelters.",
-        "notes": "The gym sheet lists December 12/18-20/26 2026. MeetMaker lists Saturday–Sunday, December 19–20, 2026. ScoreKing lists Snow Much Fun to Give Back on December 18, 2026. Carolina Gymnastics Academy is on the participating-club list. Results were not posted yet when this app was built.",
+        "notes": "The gym sheet lists December 12/18-20/26 2026. ScoreKing posted this meet as Let It Snow. Meet Day maps that ScoreKing name back to Snow Much Fun and pulls Ella's scores from ScoreKing.",
         "website": "https://meetmaker.com/meetdetails?eid=9624",
         "maps_url": "https://maps.google.com/?q=1802+Old+Fire+Tower+Rd+Greenville+NC+27858",
         "sort_order": 1,
@@ -78,6 +79,8 @@ MEETS = [
             ("MeetMaker", "https://meetmaker.com/meetdetails?eid=9624"),
             ("Rose's Gymnastics", "https://rosesgymnastics.com/its-snow-much-fun/"),
             ("ScoreKing schedule", "https://scoreking.com/ViewUpcoming.php"),
+            ("ScoreKing Let It Snow", "https://scoreking.com/live.php?m=Let_It_Snow&s=8"),
+            ("ScoreKing results", "https://scoreking.com/meet.php?m=Let_It_Snow"),
         ],
     },
     {
@@ -231,6 +234,7 @@ MEETS = [
 def seed_if_empty(db: Session) -> None:
     if db.query(Gymnast).first():
         refresh_ella_level(db)
+        refresh_scoreking_links(db)
         ensure_events(db)
         return
     ella = Gymnast(
@@ -253,7 +257,38 @@ def seed_if_empty(db: Session) -> None:
         if score:
             db.add(Score(meet_id=meet.id, gymnast_id=ella.id, **score))
     db.commit()
+    refresh_scoreking_links(db)
     ensure_events(db)
+
+
+def refresh_scoreking_links(db: Session) -> None:
+    wanted = {
+        "snow-much-fun-2025": (
+            "ScoreKing results",
+            "https://scoreking.com/meet.php?m=2025_It's_Snow_Much_Fun!",
+        ),
+        "snow-much-fun-2026": (
+            "ScoreKing Let It Snow",
+            "https://scoreking.com/live.php?m=Let_It_Snow&s=8",
+        ),
+    }
+    changed = False
+    for slug, (label, url) in wanted.items():
+        meet = db.query(Meet).filter(Meet.slug == slug).first()
+        if not meet:
+            continue
+        exists = db.query(MeetLink).filter(MeetLink.meet_id == meet.id, MeetLink.url == url).first()
+        if not exists:
+            db.add(MeetLink(meet_id=meet.id, label=label, url=url))
+            changed = True
+        if slug == "snow-much-fun-2026" and "Let It Snow" not in (meet.notes or ""):
+            meet.notes = (
+                "The gym sheet lists December 12/18-20/26 2026. ScoreKing posted this meet as Let It Snow. "
+                "Meet Day maps that ScoreKing name back to Snow Much Fun and pulls Ella's scores from ScoreKing."
+            )
+            changed = True
+    if changed:
+        db.commit()
 
 
 def refresh_ella_level(db: Session) -> None:

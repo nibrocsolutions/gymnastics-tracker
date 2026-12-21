@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     public_url: str = "http://localhost:8093"
     max_upload_mb: int = 400
     database_url: str | None = None
+    score_sync_enabled: bool = True
+    score_sync_hours: float = 24
+    scoreking_base: str = "https://scoreking.com"
+    scoreking_seasons: str = "2025-2026,2026-2027"
+    scoreking_pause_seconds: float = 0.15
 
     @property
     def db_url(self) -> str:

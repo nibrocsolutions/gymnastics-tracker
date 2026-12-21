@@ -39,6 +39,7 @@ docker compose down
 - Upload iPhone photos and videos, including HEIC and MOV, from Safari or Chrome
 - Like a clip and leave a cheer as a friend, family member, or coach
 - Upload a score screenshot. Meet Day reads it with Tesseract on the Pi, then you confirm the numbers
+- Pull scores from ScoreKing once a day, including last season and this season. The first 2026-27 meet is listed on ScoreKing as Let It Snow and is saved here as Snow Much Fun
 - See one meet's scores, and a separate score book for every meet that gymnast has competed
 - Open Carolina Gymnastics Academy links, Team NC AAU, and public score pages
 
@@ -72,6 +73,8 @@ pytest
 | `MAX_UPLOAD_MB` | `400` | Largest photo or video |
 | `PUBLIC_URL` | `http://localhost:8093` | Address shown in notes |
 | `DATABASE_URL` | `sqlite:///{DATA_DIR}/meets.db` | Override the database |
+| `SCORE_SYNC_ENABLED` | `true` | Search ScoreKing for new scores |
+| `SCORE_SYNC_HOURS` | `24` | How often the ScoreKing search runs |
 
 The container user is uid 10001. The media folder on the drive has to be writable by that user.
 
@@ -79,6 +82,7 @@ The container user is uid 10001. The media folder on the drive has to be writabl
 
 - Anyone who can open this address can upload, score, like, and comment. There is no password. Keep the port on your own network.
 - Score reading stays on this machine. Screenshots are not sent to another service.
+- ScoreKing search runs in the background at startup and then at least once a day. The Pi needs outbound internet for that check.
 - iPhone Safari plays the phone's own MOV files. Some desktop Chrome builds need the clip saved as MP4.
 - The image is the multi-arch `python:3.12-slim` image, so it runs on a 64-bit Raspberry Pi and on a normal PC.
 
@@ -92,6 +96,7 @@ The container user is uid 10001. The media folder on the drive has to be writabl
 │   ├── api/routes.py
 │   ├── media.py
 │   ├── ocr.py
+│   ├── scoreking.py
 │   ├── seed.py
 │   ├── service.py
 │   └── static/

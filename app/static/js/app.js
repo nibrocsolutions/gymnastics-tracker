@@ -123,13 +123,6 @@ async function renderHome() {
         <a class="btn gold" href="#/scores">Score book</a>
         <a class="btn ghost" href="${escapeHtml(data.gym.website)}" target="_blank" rel="noopener">CGA website</a>
       </div>
-      <div class="stats grid">
-        <div class="stat"><span>Vault</span><b>${scoreText(data.bests.vault)}</b></div>
-        <div class="stat"><span>Bars</span><b>${scoreText(data.bests.bars)}</b></div>
-        <div class="stat"><span>Beam</span><b>${scoreText(data.bests.beam)}</b></div>
-        <div class="stat"><span>Floor</span><b>${scoreText(data.bests.floor)}</b></div>
-        <div class="stat"><span>All-around</span><b>${scoreText(data.bests.all_around)}</b></div>
-      </div>
     </section>
     <section class="section">
       ${gymnastPicker(data.gymnasts, data.gymnast?.id)}
@@ -348,16 +341,16 @@ async function renderEvent(id) {
     </section>
     <section class="section card">
       <h2>Add from the phone</h2>
-      <form id="upload-form" class="stack">
-        <label>Caption <input name="caption" maxlength="240" placeholder="Stick the landing!" /></label>
+      <div class="stack">
+        <label>Caption <input id="media-caption" maxlength="240" placeholder="Stick the landing!" /></label>
         <label class="file-btn">Choose videos or pictures
           <input id="media-files" name="files" type="file" accept="image/*,video/*,.heic,.heif,.mov" multiple />
         </label>
         <label class="file-btn">Take a picture or video
           <input id="media-camera" type="file" accept="image/*,video/*" capture="environment" />
         </label>
-        <button class="btn primary" type="submit">Upload</button>
-      </form>
+        <p class="muted">Picked files upload as soon as you choose them.</p>
+      </div>
     </section>
     <section class="section">
       <div class="section-head"><h2>Clips and pictures</h2></div>
@@ -365,23 +358,22 @@ async function renderEvent(id) {
         ${event.media.length ? event.media.map(mediaCard).join("") : `<div class="empty">Nothing uploaded for this event yet.</div>`}
       </div>
     </section>`;
-  const upload = async (files, caption) => {
+  const upload = async (files) => {
     if (!files?.length) return;
     const body = new FormData();
     [...files].forEach((file) => body.append("files", file));
-    body.append("caption", caption || "");
+    body.append("caption", document.getElementById("media-caption")?.value || "");
     toast("Uploading…");
-    await api(`/api/events/${id}/media`, { method: "POST", body });
-    toast("Saved to the drive");
-    render();
+    try {
+      await api(`/api/events/${id}/media`, { method: "POST", body });
+      toast("Saved to the drive");
+      render();
+    } catch (error) {
+      toast(error.message);
+    }
   };
-  document.getElementById("upload-form").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const caption = e.target.caption.value;
-    const files = document.getElementById("media-files").files;
-    const camera = document.getElementById("media-camera").files;
-    await upload(files.length ? files : camera, caption);
-  });
+  document.getElementById("media-files").addEventListener("change", (event) => upload(event.target.files));
+  document.getElementById("media-camera").addEventListener("change", (event) => upload(event.target.files));
   bindMedia(event);
 }
 
@@ -395,7 +387,7 @@ function mediaCard(item) {
       <p>${escapeHtml(item.caption || item.original_name)}</p>
       <div class="row">
         <button class="btn ghost like-btn ${item.liked ? "liked" : ""}" data-like="${item.id}">♥ ${item.like_count}</button>
-        <button class="btn ghost tiny" data-delete="${item.id}">Remove</button>
+        <button class="btn ghost tiny" data-delete="${item.id}" data-kind="${item.kind}">Remove</button>
       </div>
       <div class="comments">
         ${item.comments.map((comment) => `<div class="comment"><b>${escapeHtml(comment.visitor_name)}</b><span class="role">${escapeHtml(comment.role)}</span><div>${escapeHtml(comment.body)}</div></div>`).join("")}
@@ -423,7 +415,8 @@ function bindMedia(event) {
   });
   app.querySelectorAll("[data-delete]").forEach((button) => {
     button.addEventListener("click", async () => {
-      if (!confirm("Remove this photo or video?")) return;
+      const kind = button.dataset.kind === "video" ? "video" : "picture";
+      if (!confirm(`Are you sure you want to remove this ${kind}?`)) return;
       await api(`/api/media/${button.dataset.delete}`, { method: "DELETE" });
       render();
     });
@@ -454,6 +447,7 @@ async function renderScores() {
     <section class="section-head"><div><h1>Score book</h1><p class="muted">${escapeHtml(data.gymnast?.name || "")} across every meet.</p></div></section>
     ${gymnastPicker(data.gymnasts, data.gymnast?.id)}
     <section class="section scoreboard">
+      <p class="muted">Meet Day checks ScoreKing once a day for last season and this season, including meets listed under another name such as Let It Snow.</p>
       ${data.scores.length ? `<div class="table-wrap"><table class="score-table">
         <thead><tr><th>Meet</th><th class="num">VT</th><th class="num">UB</th><th class="num">BB</th><th class="num">FX</th><th class="num">AA</th></tr></thead>
         <tbody>
@@ -466,7 +460,7 @@ async function renderScores() {
             <td class="num">${scoreText(score.all_around)}</td>
           </tr>`).join("")}
         </tbody>
-      </table></div>` : `<p class="muted">No scores yet. Open a meet and upload a screenshot.</p>`}
+      </table></div>` : `<p class="muted">No scores yet. ScoreKing is checked once a day, or you can open a meet and upload a screenshot.</p>`}
     </section>
     <section class="section card">
       <h2>Add a gymnast</h2>

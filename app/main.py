@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,7 +11,10 @@ from fastapi.staticfiles import StaticFiles
 from app.api.routes import router
 from app.config import settings
 from app.database import Base, SessionLocal, engine
+from app.scoreking import sync_scores_safe
 from app.seed import seed_if_empty
+
+logger = logging.getLogger(__name__)
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -50,7 +55,27 @@ async def lifespan(_: FastAPI):
         seed_if_empty(db)
     finally:
         db.close()
-    yield
+    task = None
+    if settings.score_sync_enabled:
+        task = asyncio.create_task(_score_loop())
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
+
+async def _score_loop() -> None:
+    await asyncio.sleep(3)
+    interval = max(1.0, float(settings.score_sync_hours)) * 3600
+    while True:
+        logger.info("Checking ScoreKing for gymnast scores")
+        await asyncio.to_thread(sync_scores_safe)
+        await asyncio.sleep(interval)
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
