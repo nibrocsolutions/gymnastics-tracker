@@ -104,7 +104,7 @@ main:focus { outline: none; }
 .hero {
   padding: 22px 20px;
   background:
-    linear-gradient(135deg, rgba(232,51,36,.94), rgba(255,90,74,.82)),
+    linear-gradient(135deg, rgba(184,28,20,.96) 0%, rgba(232,51,36,.92) 46%, rgba(255,138,112,.78) 100%),
     var(--pink);
   color: white;
   overflow: hidden;
@@ -182,6 +182,13 @@ main:focus { outline: none; }
 .event-tile.beam { border-top: 6px solid var(--beam); }
 .event-tile.floor { border-top: 6px solid var(--floor); }
 .event-tile strong { font-size: 1.2rem; }
+.event-preview {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #071433;
+}
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .score-table { width: 100%; border-collapse: collapse; }
 .score-table th, .score-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }

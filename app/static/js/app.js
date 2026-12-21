@@ -101,8 +101,14 @@ function meetBadge(meet) {
   return `<span class="badge">${escapeHtml(meet.kind)}</span>`;
 }
 
+function eventPreview(event) {
+  const item = (event.media || []).find((row) => row.kind === "photo") || (event.media || [])[0];
+  if (!item) return "";
+  return `<img class="event-preview" alt="${escapeHtml(event.label)} preview" src="${escapeHtml(item.thumb_url)}" onerror="this.remove()" />`;
+}
+
 function meetOpenBadges(meet) {
-  return `<div class="card-badges">${meetBadge(meet)}<span class="badge open">Open events · videos & pictures</span></div>`;
+  return `<div class="card-badges">${meetBadge(meet)}<span class="badge open">Click for events · videos & pictures</span></div>`;
 }
 
 function scorePills(score) {
@@ -232,11 +238,12 @@ async function renderMeet(id) {
     </section>
     <section class="section">${gymnastPicker(meet.gymnasts, meet.gymnast?.id)}</section>
     <section class="section">
-      <div class="section-head"><h2>Events</h2><span class="badge open">Tap an event for videos & pictures</span></div>
+      <div class="section-head"><h2>Events</h2><span class="badge open">Click for videos & pictures</span></div>
       <div class="event-grid">
         ${meet.events.map((event) => `
           <a class="event-tile ${event.kind}" href="#/events/${event.id}">
-            <div class="card-badges"><span class="muted">${escapeHtml(event.short)}</span><span class="badge open">Open</span></div>
+            <div class="card-badges"><span class="muted">${escapeHtml(event.short)}</span><span class="badge open">Click for videos & pictures</span></div>
+            ${eventPreview(event)}
             <strong>${escapeHtml(event.label)}</strong>
             <p class="muted">${event.video_count} videos · ${event.photo_count} pictures</p>
           </a>`).join("")}
