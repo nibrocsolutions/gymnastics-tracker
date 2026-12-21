@@ -101,7 +101,15 @@ button, input, select, textarea { font: inherit; }
   position: relative;
 }
 .profile-photo img { width: 100%; height: 100%; object-fit: cover; }
-.profile-photo input { display: none; }
+.profile-photo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
 .profile-photo.small { width: 36px; height: 36px; font-size: 0.72rem; border-width: 2px; }
 .profile-photo.static { cursor: default; }
 .topbar .profile-photo { background: #ffe3e0; color: var(--pink); border-color: #fff; }
