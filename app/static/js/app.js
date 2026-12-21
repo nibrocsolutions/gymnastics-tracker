@@ -116,6 +116,7 @@ async function renderHome() {
     <section class="hero">
       <div class="kicker">Carolina Gymnastics Academy · Wilmington</div>
       <h1>${escapeHtml(data.gymnast?.name || "Meet Day")}</h1>
+      <p class="level-line">${escapeHtml([data.gymnast?.level, data.gymnast?.division].filter(Boolean).join(" · "))}</p>
       <p>${escapeHtml(data.gymnast?.bio || "Track meets, scores, videos, and cheers.")}</p>
       <div class="hero-actions">
         <a class="btn primary" href="#/meets">Season meets</a>
@@ -471,7 +472,7 @@ async function renderScores() {
       <h2>Add a gymnast</h2>
       <form id="gymnast-form" class="stack">
         <label>Name <input name="name" required maxlength="120" /></label>
-        <label>Level <input name="level" placeholder="Xcel Bronze" /></label>
+        <label>Level <input name="level" placeholder="Xcel Silver" /></label>
         <label>Division <input name="division" /></label>
         <button class="btn primary" type="submit">Add gymnast</button>
       </form>

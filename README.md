@@ -8,15 +8,14 @@ Meet Day listens on **port 8093**. The other apps already use 8000 (government-t
 
 ## Quick start (Raspberry Pi or any Docker host)
 
-Mount the external drive first, then point `MEDIA_HOST_PATH` at a folder on that drive.
+The Pi already mounts the Seagate drive at `/mnt/seagate`. Meet Day stores photos, videos, and score screenshots in `/mnt/seagate/gymnastics`.
 
 ```bash
 git clone https://github.com/nibrocsolutions/gymnastics-tracker.git
 cd gymnastics-tracker
-# Example: the Pi already mounts the drive at /mnt/media
-sudo mkdir -p /mnt/media/gymnastics
-sudo chown -R 10001:10001 /mnt/media/gymnastics
-MEDIA_HOST_PATH=/mnt/media/gymnastics docker compose up -d --build
+sudo mkdir -p /mnt/seagate/gymnastics
+sudo chown -R 10001:10001 /mnt/seagate/gymnastics
+docker compose up -d --build
 ```
 
 On the phone, join the same Wi-Fi as the Pi and open `http://<pi-ip>:8093`.
@@ -35,7 +34,7 @@ docker compose down
 
 ## What you can do
 
-- Start with Ella Corbin, Xcel Bronze, Carolina Gymnastics Academy. Add another gymnast later and every meet gets Vault, Uneven Bars, Balance Beam, and Floor Exercise for that gymnast too
+- Start with Ella Corbin, first-year Xcel Silver this season after Xcel Bronze last year, at Carolina Gymnastics Academy. Add another gymnast later and every meet gets Vault, Uneven Bars, Balance Beam, and Floor Exercise for that gymnast too
 - Open the 2026-27 team schedule from the gym sheet, with public meet pages, maps, and notes where the web listing differs from the sheet
 - Upload iPhone photos and videos, including HEIC and MOV, from Safari or Chrome
 - Like a clip and leave a cheer as a friend, family member, or coach
@@ -68,7 +67,7 @@ pytest
 | --- | --- | --- |
 | `DATA_DIR` | `./data` locally, `/data` in Docker | SQLite directory |
 | `MEDIA_DIR` | `./media` locally, `/media` in Docker | Photos, videos, and score screenshots |
-| `MEDIA_HOST_PATH` | `./media` | Host folder or external-drive path mounted at `/media` |
+| `MEDIA_HOST_PATH` | `/mnt/seagate/gymnastics` | Folder on the Pi Seagate drive, mounted at `/media` |
 | `PORT` | `8093` | HTTP port |
 | `MAX_UPLOAD_MB` | `400` | Largest photo or video |
 | `PUBLIC_URL` | `http://localhost:8093` | Address shown in notes |

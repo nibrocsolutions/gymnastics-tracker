@@ -230,15 +230,16 @@ MEETS = [
 
 def seed_if_empty(db: Session) -> None:
     if db.query(Gymnast).first():
+        refresh_ella_level(db)
         ensure_events(db)
         return
     ella = Gymnast(
         name="Ella Corbin",
         club="Carolina Gymnastics Academy",
-        level="Xcel Bronze",
-        division="Jr B",
+        level="Xcel Silver",
+        division="First year",
         hometown="Wilmington, NC",
-        bio="Ella trains and competes with Carolina Gymnastics Academy in Wilmington, NC. This season she is on the CGA team schedule for the 2026-27 AAU qualifiers, state, and regionals.",
+        bio="Ella trains and competes with Carolina Gymnastics Academy in Wilmington, NC. She was Xcel Bronze last season and is first-year Xcel Silver this year, on the CGA team schedule for the 2026-27 AAU qualifiers, state, and regionals.",
     )
     db.add(ella)
     db.flush()
@@ -253,6 +254,21 @@ def seed_if_empty(db: Session) -> None:
             db.add(Score(meet_id=meet.id, gymnast_id=ella.id, **score))
     db.commit()
     ensure_events(db)
+
+
+def refresh_ella_level(db: Session) -> None:
+    ella = db.query(Gymnast).filter(Gymnast.name == "Ella Corbin").first()
+    if not ella:
+        return
+    if ella.level in {"", "Xcel Bronze"} and ella.division in {"", "Jr B"}:
+        ella.level = "Xcel Silver"
+        ella.division = "First year"
+        ella.bio = (
+            "Ella trains and competes with Carolina Gymnastics Academy in Wilmington, NC. "
+            "She was Xcel Bronze last season and is first-year Xcel Silver this year, on the "
+            "CGA team schedule for the 2026-27 AAU qualifiers, state, and regionals."
+        )
+        db.commit()
 
 
 def ensure_events(db: Session) -> None:
