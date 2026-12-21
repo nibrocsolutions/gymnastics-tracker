@@ -34,7 +34,7 @@ docker compose down
 
 ## What you can do
 
-- Start with Ella Corbin, first-year Xcel Silver this season after Xcel Bronze last year, at Carolina Gymnastics Academy. Add another gymnast later and every meet gets Vault, Uneven Bars, Balance Beam, and Floor Exercise for that gymnast too
+- Start with Ella Corbin, first-year Xcel Silver this season after Xcel Bronze last year, at Carolina Gymnastics Academy. Add another gymnast from the home page dropdown and every meet gets Vault, Uneven Bars, Balance Beam, Floor Exercise, Award Ceremony, and Pictures with Friends, Family, and Coaches. Adding a gymnast also searches ScoreKing for that gymnast
 - Open the 2026-27 team schedule from the gym sheet, with public meet pages, maps, and notes where the web listing differs from the sheet
 - Upload iPhone photos and videos, including HEIC and MOV, from Safari or Chrome
 - Like a clip and leave a cheer as a friend, family member, or coach

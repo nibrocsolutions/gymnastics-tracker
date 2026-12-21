@@ -4,9 +4,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session, joinedload
 
+from app.config import settings
 from app.database import get_db
 from app.media import MediaError, save_score_screenshot, save_upload, safe_join
-from app.models import Comment, Gymnast, Like, Media, Meet, MeetEvent, Score
+from app.models import EVENT_ORDER, Comment, Gymnast, Like, Media, Meet, MeetEvent, Score
 from app.ocr import parse_scores, read_score_image
 from app.schemas import CaptionIn, CommentIn, GymnastIn, LikeIn, MeetIn, ScoreIn
 from app.scoreking import sync_scores_safe
@@ -94,7 +95,10 @@ def create_gymnast(payload: GymnastIn, db: Session = Depends(get_db)) -> dict:
         row = add_gymnast(db, payload.model_dump())
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    return gymnast_out(row)
+    result = gymnast_out(row)
+    if settings.score_sync_enabled:
+        result["score_sync"] = sync_scores_safe()
+    return result
 
 
 @router.get("/api/meets")
@@ -163,8 +167,7 @@ def get_meet(
             .filter(MeetEvent.meet_id == meet.id, MeetEvent.gymnast_id == gymnast.id)
             .all()
         )
-        order = {"vault": 0, "bars": 1, "beam": 2, "floor": 3}
-        events = [event_out(row, visitor_name) for row in sorted(rows, key=lambda item: order.get(item.kind, 9))]
+        events = [event_out(row, visitor_name) for row in sorted(rows, key=lambda item: EVENT_ORDER.get(item.kind, 9))]
     scores = (
         db.query(Score)
         .options(joinedload(Score.meet), joinedload(Score.gymnast))

@@ -72,11 +72,12 @@ function paintNav() {
   document.getElementById("tabbar").innerHTML = navHtml(hash);
 }
 
-function gymnastPicker(gymnasts, selected) {
+function gymnastPicker(gymnasts, selected, allowAdd = false) {
   if (!gymnasts?.length) return "";
   return `<label>Gymnast
     <select id="gymnast-picker">
       ${gymnasts.map((g) => `<option value="${g.id}" ${g.id === selected ? "selected" : ""}>${escapeHtml(g.name)}</option>`).join("")}
+      ${allowAdd ? `<option value="add">Add a Gymnast</option>` : ""}
     </select>
   </label>`;
 }
@@ -85,10 +86,26 @@ function bindPicker() {
   const picker = document.getElementById("gymnast-picker");
   if (!picker) return;
   picker.addEventListener("change", () => {
+    if (picker.value === "add") {
+      picker.value = String(state.gymnastId || picker.options[0]?.value || "");
+      openGymnastDialog();
+      return;
+    }
     state.gymnastId = Number(picker.value);
     localStorage.setItem("gymnastId", String(state.gymnastId));
     render();
   });
+}
+
+function openGymnastDialog() {
+  const sheet = document.getElementById("gymnast-dialog");
+  const form = document.getElementById("gymnast-form");
+  form.reset();
+  const status = document.getElementById("gymnast-status");
+  if (status) status.hidden = true;
+  const save = form.querySelector('button[value="save"]');
+  if (save) save.disabled = false;
+  sheet.showModal();
 }
 
 function meetPlace(meet) {
@@ -139,7 +156,7 @@ async function renderHome() {
       </div>
     </section>
     <section class="section">
-      ${gymnastPicker(data.gymnasts, data.gymnast?.id)}
+      ${gymnastPicker(data.gymnasts, data.gymnast?.id, true)}
     </section>
     ${next ? `<section class="section">
       <div class="section-head"><h2>Next up</h2>${meetBadge(next)}</div>
@@ -180,7 +197,7 @@ async function renderMeets() {
     api(`/api/meets${gymnastId ? `?gymnast_id=${gymnastId}` : ""}`),
   ]);
   app.innerHTML = `
-    <section class="section-head"><div><h1>Meets</h1><p class="muted">Tap a meet to open Vault, Bars, Beam, and Floor, with videos and pictures.</p></div></section>
+    <section class="section-head"><div><h1>Meets</h1><p class="muted">Tap a meet to open Vault, Bars, Beam, Floor, Award Ceremony, and pictures with friends, family, and coaches.</p></div></section>
     ${gymnastPicker(gymnasts, gymnastId || gymnasts[0]?.id)}
     <div class="meet-list" style="margin-top:14px">
       ${meets.map((meet) => `
@@ -487,31 +504,9 @@ async function renderScores() {
           </tr>`).join("")}
         </tbody>
       </table></div>` : `<p class="muted">No scores yet. Check ScoreKing now, or open a meet and upload a screenshot.</p>`}
-    </section>
-    <section class="section card">
-      <h2>Add a gymnast</h2>
-      <form id="gymnast-form" class="stack">
-        <label>Name <input name="name" required maxlength="120" /></label>
-        <label>Level <input name="level" placeholder="Xcel Silver" /></label>
-        <label>Division <input name="division" /></label>
-        <button class="btn primary" type="submit">Add gymnast</button>
-      </form>
     </section>`;
   bindPicker();
   document.getElementById("check-scores")?.addEventListener("click", () => checkScoreKing());
-  document.getElementById("gymnast-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = Object.fromEntries(new FormData(event.target).entries());
-    const created = await api("/api/gymnasts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    state.gymnastId = created.id;
-    localStorage.setItem("gymnastId", String(created.id));
-    toast("Gymnast added");
-    render();
-  });
 }
 
 async function renderGym() {
@@ -600,6 +595,36 @@ async function render() {
     app.innerHTML = `<div class="empty"><h2>Could not load</h2><p>${escapeHtml(error.message)}</p></div>`;
   }
 }
+
+document.getElementById("gymnast-form").addEventListener("submit", async (event) => {
+  const submitter = event.submitter;
+  if (submitter?.value === "cancel") return;
+  event.preventDefault();
+  const form = document.getElementById("gymnast-form");
+  const payload = Object.fromEntries(new FormData(form).entries());
+  const status = document.getElementById("gymnast-status");
+  const save = form.querySelector('button[value="save"]');
+  if (status) status.hidden = false;
+  if (save) save.disabled = true;
+  try {
+    const created = await api("/api/gymnasts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    state.gymnastId = created.id;
+    localStorage.setItem("gymnastId", String(created.id));
+    document.getElementById("gymnast-dialog").close();
+    const scores = await api(`/api/scores?gymnast_id=${created.id}`);
+    const count = scores.scores?.length || 0;
+    toast(count ? `Gymnast added. Found scores for ${count} meet${count === 1 ? "" : "s"}.` : "Gymnast added. No ScoreKing scores found yet.");
+    render();
+  } catch (error) {
+    if (status) status.hidden = true;
+    if (save) save.disabled = false;
+    toast(error.message);
+  }
+});
 
 window.addEventListener("hashchange", render);
 render();

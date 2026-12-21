@@ -62,7 +62,9 @@ def test_meet_has_four_events():
     snow = next(meet for meet in meets if meet["slug"] == "snow-much-fun-2026")
     detail = client.get(f"/api/meets/{snow['id']}").json()
     kinds = [event["kind"] for event in detail["events"]]
-    assert kinds == ["vault", "bars", "beam", "floor"]
+    assert kinds == ["vault", "bars", "beam", "floor", "award", "friends"]
+    assert detail["events"][4]["label"] == "Award Ceremony"
+    assert detail["events"][5]["label"] == "Pictures with Friends, Family, and Coaches"
     assert detail["links"]
 
 
@@ -98,13 +100,18 @@ def test_upload_like_and_comment():
     assert vault["media"][0]["thumb_url"] == f"/api/media/{media_id}/thumb"
 
 
-def test_add_gymnast_creates_events():
+def test_add_gymnast_creates_events(monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.api.routes.settings.score_sync_enabled", True)
+    monkeypatch.setattr("app.api.routes.sync_scores_safe", lambda: calls.append("sync") or {"checked": 1, "saved": 0, "meets": []})
     created = client.post("/api/gymnasts", json={"name": "Sample Teammate", "level": "Xcel Bronze"})
     assert created.status_code == 200
+    assert calls == ["sync"]
+    assert created.json()["score_sync"]["checked"] == 1
     gymnast_id = created.json()["id"]
     meets = client.get("/api/meets").json()
     detail = client.get(f"/api/meets/{meets[1]['id']}?gymnast_id={gymnast_id}").json()
-    assert len(detail["events"]) == 4
+    assert [event["kind"] for event in detail["events"]] == ["vault", "bars", "beam", "floor", "award", "friends"]
 
 
 def test_scan_score_screenshot():

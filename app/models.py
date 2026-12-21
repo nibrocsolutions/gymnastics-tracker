@@ -10,7 +10,10 @@ EVENTS = (
     ("bars", "Uneven Bars", "UB"),
     ("beam", "Balance Beam", "BB"),
     ("floor", "Floor Exercise", "FX"),
+    ("award", "Award Ceremony", "AW"),
+    ("friends", "Pictures with Friends, Family, and Coaches", "FF"),
 )
+EVENT_ORDER = {kind: index for index, (kind, _label, _short) in enumerate(EVENTS)}
 
 
 class Gymnast(Base):
@@ -75,7 +78,7 @@ class MeetEvent(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     meet_id: Mapped[int] = mapped_column(ForeignKey("meets.id", ondelete="CASCADE"))
     gymnast_id: Mapped[int] = mapped_column(ForeignKey("gymnasts.id", ondelete="CASCADE"))
-    kind: Mapped[str] = mapped_column(String(20))
+    kind: Mapped[str] = mapped_column(String(40))
 
     meet: Mapped[Meet] = relationship(back_populates="events")
     gymnast: Mapped[Gymnast] = relationship(back_populates="events")

@@ -48,6 +48,20 @@
         </div>
       </form>
     </dialog>
+    <dialog id="gymnast-dialog">
+      <form method="dialog" id="gymnast-form" class="sheet">
+        <h2>Add a Gymnast</h2>
+        <p>Meet Day will search ScoreKing for this gymnast after they are added.</p>
+        <p id="gymnast-status" class="muted" hidden>Adding gymnast and checking ScoreKing…</p>
+        <label>Name <input name="name" required maxlength="120" /></label>
+        <label>Level <input name="level" placeholder="Xcel Silver" /></label>
+        <label>Division <input name="division" /></label>
+        <div class="sheet-actions">
+          <button type="submit" class="btn primary" value="save">Add gymnast</button>
+          <button type="submit" class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+        </div>
+      </form>
+    </dialog>
     <script src="/static/js/app.js"></script>
   </body>
 </html>
