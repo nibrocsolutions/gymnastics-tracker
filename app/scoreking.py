@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -19,6 +20,7 @@ from app.seed import ensure_events
 from app.service import save_score
 
 logger = logging.getLogger(__name__)
+_sync_lock = threading.Lock()
 
 USER_AGENT = "MeetDay/1.0 (gymnastics score sync; +https://github.com/nibrocsolutions/gymnastics-tracker)"
 SCORE_KEYS = ("vault", "bars", "beam", "floor", "all_around")
@@ -615,9 +617,28 @@ def sync_scores(db: Session, getter=fetch_html) -> dict:
     return {"checked": len(candidates), "saved": saved, "meets": imported}
 
 
+def is_meet_day(db: Session, today: str | None = None) -> bool:
+    today = today or datetime.now().strftime("%Y-%m-%d")
+    meets = db.query(Meet).all()
+    for meet in meets:
+        start = meet.start_date or ""
+        end = meet.end_date or start
+        if start and start <= today <= end:
+            return True
+    return False
+
+
+def sync_interval_seconds(db: Session) -> float:
+    if is_meet_day(db):
+        return max(60.0, float(settings.score_sync_meet_minutes) * 60)
+    return max(1.0, float(settings.score_sync_hours)) * 3600
+
+
 def sync_scores_safe() -> dict:
     from app.database import SessionLocal
 
+    if not _sync_lock.acquire(blocking=False):
+        return {"checked": 0, "saved": 0, "meets": [], "busy": True}
     db = SessionLocal()
     try:
         return sync_scores(db)
@@ -626,3 +647,4 @@ def sync_scores_safe() -> dict:
         return {"checked": 0, "saved": 0, "meets": [], "error": "sync failed"}
     finally:
         db.close()
+        _sync_lock.release()

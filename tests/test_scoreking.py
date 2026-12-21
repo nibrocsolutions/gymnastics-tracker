@@ -4,9 +4,11 @@ from app.scoreking import (
     ScoreKingMeet,
     alias_slug,
     find_gymnast_score,
+    is_meet_day,
     parse_live_sessions,
     parse_results,
     parse_score_table,
+    sync_interval_seconds,
     sync_scores,
 )
 from app.seed import seed_if_empty
@@ -140,6 +142,19 @@ def test_sync_saves_scoreking_results_and_creates_last_year_meet():
         found = find_gymnast_score(parse_score_table(CANDYLAND_HTML), ella)
         assert found is not None
         assert found.team == "Carolina Gymnastics"
+    finally:
+        db.close()
+
+
+def test_meet_day_uses_thirty_minute_checks():
+    db = SessionLocal()
+    try:
+        seed_if_empty(db)
+        snow = db.query(Meet).filter(Meet.slug == "snow-much-fun-2026").one()
+        assert is_meet_day(db, snow.start_date) is True
+        assert is_meet_day(db, "2026-12-01") is False
+        expected = 30 * 60 if is_meet_day(db) else 24 * 3600
+        assert sync_interval_seconds(db) == expected
     finally:
         db.close()
 
