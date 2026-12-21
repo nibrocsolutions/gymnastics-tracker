@@ -181,6 +181,8 @@ main:focus { outline: none; }
 .event-tile.bars { border-top: 6px solid var(--bars); }
 .event-tile.beam { border-top: 6px solid var(--beam); }
 .event-tile.floor { border-top: 6px solid var(--floor); }
+.event-tile.award { border-top: 6px solid var(--pink); }
+.event-tile.friends { border-top: 6px solid var(--navy); }
 .event-tile strong { font-size: 1.2rem; }
 .event-preview {
   width: 56px;
@@ -278,7 +280,7 @@ dialog::backdrop { background: rgba(7, 20, 51, 0.45); }
   .tabbar { display: none; }
   .stats { grid-template-columns: repeat(5, 1fr); }
   .meet-list { grid-template-columns: repeat(2, 1fr); }
-  .event-grid { grid-template-columns: repeat(4, 1fr); }
+  .event-grid { grid-template-columns: repeat(3, 1fr); }
   .media-grid { grid-template-columns: repeat(2, 1fr); }
   .scan-grid { grid-template-columns: repeat(5, 1fr); }
   .hero { padding: 32px; }
