@@ -102,7 +102,7 @@ MANIFEST = {
     "scope": "/",
     "display": "standalone",
     "background_color": "#f3f7ff",
-    "theme_color": "#0014a1",
+    "theme_color": "#e83324",
     "icons": [
         {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
         {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
