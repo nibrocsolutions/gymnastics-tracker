@@ -5,7 +5,8 @@ from PIL import Image
 
 from app.database import Base, SessionLocal, engine
 from app.main import app
-from app.seed import seed_if_empty
+from app.models import Gymnast
+from app.seed import refresh_ella_level, seed_if_empty
 
 
 def setup_module():
@@ -25,6 +26,8 @@ def test_health_and_seed():
     assert client.get("/api/health").json()["ok"] is True
     home = client.get("/api/home").json()
     assert home["gymnast"]["name"] == "Ella Corbin"
+    assert home["gymnast"]["level"] == "Xcel Silver"
+    assert home["gymnast"]["division"] == "First year"
     names = [meet["short_name"] for meet in home["meets"]]
     assert "Snow Much Fun" in names
     assert "Brittany Coppedge" in names
@@ -107,6 +110,21 @@ def test_scan_score_screenshot():
     body = scanned.json()
     assert body["vault"] == 9.15
     assert body["all_around"] == 36.7
+
+
+def test_refresh_ella_from_bronze():
+    db = SessionLocal()
+    try:
+        ella = db.query(Gymnast).filter(Gymnast.name == "Ella Corbin").one()
+        ella.level = "Xcel Bronze"
+        ella.division = "Jr B"
+        db.commit()
+        refresh_ella_level(db)
+        db.refresh(ella)
+        assert ella.level == "Xcel Silver"
+        assert ella.division == "First year"
+    finally:
+        db.close()
 
 
 def test_save_scores():

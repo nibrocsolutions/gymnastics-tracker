@@ -7,7 +7,7 @@ services:
       - "8093:8093"
     volumes:
       - gym-data:/data
-      - ${MEDIA_HOST_PATH:-./media}:/media
+      - ${MEDIA_HOST_PATH:-/mnt/seagate/gymnastics}:/media
     environment:
       DATA_DIR: /data
       MEDIA_DIR: /media
