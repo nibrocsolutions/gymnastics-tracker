@@ -101,6 +101,10 @@ function meetBadge(meet) {
   return `<span class="badge">${escapeHtml(meet.kind)}</span>`;
 }
 
+function meetOpenBadges(meet) {
+  return `<div class="card-badges">${meetBadge(meet)}<span class="badge open">Open events · videos & pictures</span></div>`;
+}
+
 function scorePills(score) {
   if (!score) return `<p class="muted">Scores will land here after a screenshot upload.</p>`;
   return `<div class="score-pills">
@@ -144,7 +148,7 @@ async function renderHome() {
       <div class="meet-list">
         ${data.meets.filter((m) => m.season === "2026-27").map((meet) => `
           <a class="meet-card" href="#/meets/${meet.id}">
-            ${meetBadge(meet)}
+            ${meetOpenBadges(meet)}
             <strong>${escapeHtml(meet.short_name)}</strong>
             <span>${escapeHtml(meet.dates_label)}</span>
             ${meetPlace(meet) ? `<span class="muted">${escapeHtml(meetPlace(meet))}</span>` : ""}
@@ -170,12 +174,12 @@ async function renderMeets() {
     api(`/api/meets${gymnastId ? `?gymnast_id=${gymnastId}` : ""}`),
   ]);
   app.innerHTML = `
-    <section class="section-head"><div><h1>Meets</h1><p class="muted">Each competition has Vault, Bars, Beam, and Floor.</p></div></section>
+    <section class="section-head"><div><h1>Meets</h1><p class="muted">Tap a meet to open Vault, Bars, Beam, and Floor, with videos and pictures.</p></div></section>
     ${gymnastPicker(gymnasts, gymnastId || gymnasts[0]?.id)}
     <div class="meet-list" style="margin-top:14px">
       ${meets.map((meet) => `
         <a class="meet-card" href="#/meets/${meet.id}">
-          ${meetBadge(meet)}
+          ${meetOpenBadges(meet)}
           <strong>${escapeHtml(meet.name)}</strong>
           <span>${escapeHtml(meet.dates_label)}</span>
           ${meetPlace(meet) ? `<span class="muted">${escapeHtml(meetPlace(meet))}</span>` : ""}
@@ -228,11 +232,11 @@ async function renderMeet(id) {
     </section>
     <section class="section">${gymnastPicker(meet.gymnasts, meet.gymnast?.id)}</section>
     <section class="section">
-      <div class="section-head"><h2>Events</h2></div>
+      <div class="section-head"><h2>Events</h2><span class="badge open">Tap an event for videos & pictures</span></div>
       <div class="event-grid">
         ${meet.events.map((event) => `
           <a class="event-tile ${event.kind}" href="#/events/${event.id}">
-            <div class="muted">${escapeHtml(event.short)}</div>
+            <div class="card-badges"><span class="muted">${escapeHtml(event.short)}</span><span class="badge open">Open</span></div>
             <strong>${escapeHtml(event.label)}</strong>
             <p class="muted">${event.video_count} videos · ${event.photo_count} pictures</p>
           </a>`).join("")}
@@ -351,6 +355,12 @@ async function renderEvent(id) {
       <h1>${escapeHtml(event.label)}</h1>
       <p>Upload videos and pictures from the phone. Friends, family, and coaches can like and cheer each one.</p>
     </section>
+    <section class="section">
+      <div class="section-head"><h2>Clips and pictures</h2></div>
+      <div class="media-grid">
+        ${event.media.length ? event.media.map(mediaCard).join("") : `<div class="empty">Nothing uploaded for this event yet.</div>`}
+      </div>
+    </section>
     <section class="section card">
       <h2>Add from the phone</h2>
       <div class="stack">
@@ -362,12 +372,6 @@ async function renderEvent(id) {
           <input id="media-camera" type="file" accept="image/*,video/*" capture="environment" />
         </label>
         <p class="muted">Picked files upload as soon as you choose them.</p>
-      </div>
-    </section>
-    <section class="section">
-      <div class="section-head"><h2>Clips and pictures</h2></div>
-      <div class="media-grid">
-        ${event.media.length ? event.media.map(mediaCard).join("") : `<div class="empty">Nothing uploaded for this event yet.</div>`}
       </div>
     </section>`;
   const upload = async (files) => {

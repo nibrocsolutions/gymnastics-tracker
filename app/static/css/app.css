@@ -104,14 +104,14 @@ main:focus { outline: none; }
 .hero {
   padding: 22px 20px;
   background:
-    linear-gradient(135deg, rgba(0,20,161,.94), rgba(26,92,240,.88)),
-    var(--navy);
+    linear-gradient(135deg, rgba(232,51,36,.94), rgba(255,90,74,.82)),
+    var(--pink);
   color: white;
   overflow: hidden;
   position: relative;
 }
 .hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); }
-.hero p { max-width: 40rem; color: #e7f6ff; }
+.hero p { max-width: 40rem; color: #ffe8e4; }
 .hero .level-line { font-weight: 800; letter-spacing: 0.02em; }
 .kicker {
   display: inline-flex;
@@ -140,7 +140,7 @@ main:focus { outline: none; }
 }
 .btn.primary, .file-btn { background: var(--pink); color: white; }
 .chip { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-.hero .btn.primary { background: white; color: var(--navy); }
+.hero .btn.primary { background: white; color: var(--pink); }
 .btn.gold { background: var(--gold); color: #04203a; }
 .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .btn.tiny { padding: 6px 10px; font-size: 0.85rem; }
@@ -172,7 +172,11 @@ main:focus { outline: none; }
 }
 .badge.optional { background: #d7f3fd; color: #04506a; }
 .badge.past { background: #e4ebff; color: var(--navy); }
-.event-tile { text-decoration: none; color: inherit; min-height: 120px; }
+.badge.open { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+.card-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.meet-card, .event-tile { cursor: pointer; }
+.meet-card:hover, .event-tile:hover { border-color: rgba(232, 51, 36, 0.35); }
+.event-tile { text-decoration: none; color: inherit; min-height: 120px; display: grid; gap: 8px; align-content: start; }
 .event-tile.vault { border-top: 6px solid var(--vault); }
 .event-tile.bars { border-top: 6px solid var(--bars); }
 .event-tile.beam { border-top: 6px solid var(--beam); }
