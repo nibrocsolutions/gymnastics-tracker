@@ -1,3 +1,4 @@
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models import EVENTS, Gymnast, Meet, MeetEvent, MeetLink, Score
@@ -231,7 +232,16 @@ MEETS = [
 ]
 
 
+def ensure_gymnast_columns(db: Session) -> None:
+    rows = db.execute(text("PRAGMA table_info(gymnasts)")).fetchall()
+    names = {row[1] for row in rows}
+    if "photo_name" not in names:
+        db.execute(text("ALTER TABLE gymnasts ADD COLUMN photo_name VARCHAR(80) DEFAULT ''"))
+        db.commit()
+
+
 def seed_if_empty(db: Session) -> None:
+    ensure_gymnast_columns(db)
     if db.query(Gymnast).first():
         refresh_ella_level(db)
         refresh_scoreking_links(db)

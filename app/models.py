@@ -26,6 +26,7 @@ class Gymnast(Base):
     division: Mapped[str] = mapped_column(String(80), default="")
     hometown: Mapped[str] = mapped_column(String(120), default="Wilmington, NC")
     bio: Mapped[str] = mapped_column(Text, default="")
+    photo_name: Mapped[str] = mapped_column(String(80), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     events: Mapped[list["MeetEvent"]] = relationship(back_populates="gymnast")

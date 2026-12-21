@@ -100,6 +100,23 @@ def test_upload_like_and_comment():
     assert vault["media"][0]["thumb_url"] == f"/api/media/{media_id}/thumb"
 
 
+def test_profile_photo_sits_with_gymnast():
+    home = client.get("/api/home").json()
+    gymnast_id = home["gymnast"]["id"]
+    assert home["gymnast"]["photo_url"] == ""
+    image = Image.new("RGB", (80, 40), (232, 51, 36))
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG")
+    buffer.seek(0)
+    uploaded = client.post(f"/api/gymnasts/{gymnast_id}/photo", files={"photo": ("ella.jpg", buffer, "image/jpeg")})
+    assert uploaded.status_code == 200, uploaded.text
+    assert uploaded.json()["photo_url"] == f"/api/gymnasts/{gymnast_id}/photo"
+    photo = client.get(uploaded.json()["photo_url"])
+    assert photo.status_code == 200
+    assert photo.headers["content-type"].startswith("image/")
+    assert client.get("/api/home").json()["gymnast"]["photo_url"]
+
+
 def test_add_gymnast_creates_events(monkeypatch):
     calls = []
     monkeypatch.setattr("app.api.routes.settings.score_sync_enabled", True)
