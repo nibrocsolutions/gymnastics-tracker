@@ -70,11 +70,18 @@ async def lifespan(_: FastAPI):
 
 
 async def _score_loop() -> None:
+    from app.scoreking import sync_interval_seconds
+
     await asyncio.sleep(3)
-    interval = max(1.0, float(settings.score_sync_hours)) * 3600
     while True:
         logger.info("Checking ScoreKing for gymnast scores")
         await asyncio.to_thread(sync_scores_safe)
+        db = SessionLocal()
+        try:
+            interval = sync_interval_seconds(db)
+        finally:
+            db.close()
+        logger.info("Next ScoreKing check in %.0f seconds", interval)
         await asyncio.sleep(interval)
 
 
@@ -94,8 +101,8 @@ MANIFEST = {
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#fff4ea",
-    "theme_color": "#c2185b",
+    "background_color": "#f3f7ff",
+    "theme_color": "#0014a1",
     "icons": [
         {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
         {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},

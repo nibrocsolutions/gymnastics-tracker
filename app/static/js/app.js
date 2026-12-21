@@ -91,6 +91,10 @@ function bindPicker() {
   });
 }
 
+function meetPlace(meet) {
+  return [meet.venue, meet.place].filter(Boolean).join(" · ");
+}
+
 function meetBadge(meet) {
   if (meet.season !== "2026-27") return `<span class="badge past">Last season</span>`;
   if (meet.optional) return `<span class="badge optional">Optional</span>`;
@@ -143,7 +147,7 @@ async function renderHome() {
             ${meetBadge(meet)}
             <strong>${escapeHtml(meet.short_name)}</strong>
             <span>${escapeHtml(meet.dates_label)}</span>
-            <span class="muted">${escapeHtml(meet.venue)} · ${escapeHtml(meet.place)}</span>
+            ${meetPlace(meet) ? `<span class="muted">${escapeHtml(meetPlace(meet))}</span>` : ""}
           </a>`).join("")}
       </div>
     </section>
@@ -174,7 +178,7 @@ async function renderMeets() {
           ${meetBadge(meet)}
           <strong>${escapeHtml(meet.name)}</strong>
           <span>${escapeHtml(meet.dates_label)}</span>
-          <span class="muted">${escapeHtml(meet.venue)} · ${escapeHtml(meet.place)}</span>
+          ${meetPlace(meet) ? `<span class="muted">${escapeHtml(meetPlace(meet))}</span>` : ""}
           ${meet.score ? scorePills(meet.score) : ""}
         </a>`).join("")}
     </div>
@@ -204,7 +208,11 @@ async function renderMeets() {
 }
 
 async function renderMeet(id) {
-  const meet = await api(`/api/meets/${id}?gymnast_id=${state.gymnastId || ""}${visitorQuery()}`);
+  const params = new URLSearchParams();
+  if (state.gymnastId) params.set("gymnast_id", String(state.gymnastId));
+  if (state.visitor?.name) params.set("visitor_name", state.visitor.name);
+  const query = params.toString();
+  const meet = await api(`/api/meets/${id}${query ? `?${query}` : ""}`);
   if (meet.gymnast) state.gymnastId = meet.gymnast.id;
   app.innerHTML = `
     <p><a class="back-link" href="#/meets">← All meets</a></p>
@@ -233,8 +241,11 @@ async function renderMeet(id) {
     <section class="section scoreboard">
       <div class="section-head"><h2>Meet scores</h2></div>
       ${scoreTable(meet.scores)}
+      <div class="score-actions">
+        <button class="btn gold" type="button" id="check-scores">Check ScoreKing now</button>
+      </div>
       <form id="scan-form" class="stack" style="margin-top:12px">
-        <p>Upload a screenshot of the score sheet. Meet Day reads it on the Pi, then you can fix any number before saving.</p>
+        <p>If ScoreKing scores are not available, load manually using a screenshot or in the fields below.</p>
         <label class="file-btn">Choose score screenshot
           <input id="score-file" type="file" accept="image/*,.heic,.heif" />
         </label>
@@ -255,6 +266,7 @@ async function renderMeet(id) {
       ${meet.notes ? `<p class="muted" style="margin-top:12px">${escapeHtml(meet.notes)}</p>` : ""}
     </section>`;
   bindPicker();
+  document.getElementById("check-scores").addEventListener("click", () => checkScoreKing());
   document.getElementById("score-file").addEventListener("change", (event) => scanScore(meet, event.target.files[0]));
   document.getElementById("manual-score").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -447,7 +459,10 @@ async function renderScores() {
     <section class="section-head"><div><h1>Score book</h1><p class="muted">${escapeHtml(data.gymnast?.name || "")} across every meet.</p></div></section>
     ${gymnastPicker(data.gymnasts, data.gymnast?.id)}
     <section class="section scoreboard">
-      <p class="muted">Meet Day checks ScoreKing once a day for last season and this season, including meets listed under another name such as Let It Snow.</p>
+      <p class="muted">Meet Day checks ScoreKing once a day, and every 30 minutes on meet dates, including meets listed under another name such as Let It Snow.</p>
+      <div class="score-actions">
+        <button class="btn gold" type="button" id="check-scores">Check ScoreKing now</button>
+      </div>
       ${data.scores.length ? `<div class="table-wrap"><table class="score-table">
         <thead><tr><th>Meet</th><th class="num">VT</th><th class="num">UB</th><th class="num">BB</th><th class="num">FX</th><th class="num">AA</th></tr></thead>
         <tbody>
@@ -460,7 +475,7 @@ async function renderScores() {
             <td class="num">${scoreText(score.all_around)}</td>
           </tr>`).join("")}
         </tbody>
-      </table></div>` : `<p class="muted">No scores yet. ScoreKing is checked once a day, or you can open a meet and upload a screenshot.</p>`}
+      </table></div>` : `<p class="muted">No scores yet. Check ScoreKing now, or open a meet and upload a screenshot.</p>`}
     </section>
     <section class="section card">
       <h2>Add a gymnast</h2>
@@ -472,6 +487,7 @@ async function renderScores() {
       </form>
     </section>`;
   bindPicker();
+  document.getElementById("check-scores")?.addEventListener("click", () => checkScoreKing());
   document.getElementById("gymnast-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.target).entries());
@@ -490,6 +506,9 @@ async function renderScores() {
 async function renderGym() {
   const gym = await api("/api/gym");
   app.innerHTML = `
+    <section class="gym-logo-card">
+      <img class="gym-logo" src="/static/cga-logo.png" alt="Carolina Gymnastics Academy logo" />
+    </section>
     <section class="hero gym-hero">
       <div class="kicker">Home gym</div>
       <h1>${escapeHtml(gym.name)}</h1>
@@ -510,6 +529,21 @@ async function renderGym() {
         <a target="_blank" rel="noopener" href="${escapeHtml(gym.club_scores)}">CGA scores</a>
       </div>
     </section>`;
+}
+
+async function checkScoreKing() {
+  toast("Checking ScoreKing…");
+  try {
+    const result = await api("/api/scores/sync", { method: "POST" });
+    if (result.busy) {
+      toast("A ScoreKing check is already running.");
+      return;
+    }
+    toast(result.saved ? `Updated ${result.saved} score${result.saved === 1 ? "" : "s"}` : "No new ScoreKing scores");
+    render();
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 function ensureVisitor() {

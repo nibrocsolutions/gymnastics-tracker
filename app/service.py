@@ -10,6 +10,26 @@ from app.seed import GYM, ensure_events
 
 EVENT_LABELS = {kind: label for kind, label, _short in EVENTS}
 EVENT_SHORT = {kind: short for kind, _label, short in EVENTS}
+CURRENT_SEASON = "2026-27"
+
+
+def ordered_meets(rows: list[Meet]) -> list[Meet]:
+    def season_year(season: str) -> int:
+        try:
+            return int((season or "0")[:4])
+        except ValueError:
+            return 0
+
+    return sorted(
+        rows,
+        key=lambda meet: (
+            0 if meet.season == CURRENT_SEASON else 1,
+            -season_year(meet.season),
+            meet.start_date or "",
+            meet.sort_order,
+            meet.id,
+        ),
+    )
 
 
 def gymnast_out(row: Gymnast) -> dict:
@@ -130,14 +150,13 @@ def event_out(row: MeetEvent, visitor_name: str = "") -> dict:
 def home_payload(db: Session, gymnast_id: int | None = None) -> dict:
     gymnasts = db.query(Gymnast).order_by(Gymnast.id).all()
     gymnast = next((row for row in gymnasts if row.id == gymnast_id), gymnasts[0] if gymnasts else None)
-    meets = (
+    meets = ordered_meets(
         db.query(Meet)
         .options(joinedload(Meet.links), joinedload(Meet.scores).joinedload(Score.meet))
-        .order_by(Meet.sort_order, Meet.start_date)
         .all()
     )
     today = datetime.now().strftime("%Y-%m-%d")
-    upcoming = [meet for meet in meets if meet.season == "2026-27" and (meet.end_date or meet.start_date) >= today]
+    upcoming = [meet for meet in meets if meet.season == CURRENT_SEASON and (meet.end_date or meet.start_date) >= today]
     next_meet = upcoming[0] if upcoming else (meets[-1] if meets else None)
     scores = []
     if gymnast:

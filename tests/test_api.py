@@ -34,8 +34,27 @@ def test_health_and_seed():
     assert "Candyland" in names
     assert "Coastal Classic" in names
     assert "Stick It" in names
+    seasons = [meet["season"] for meet in home["meets"]]
+    assert seasons[0] == "2026-27"
+    assert seasons[-1] == "2025-26"
     scores = client.get("/api/scores").json()["scores"]
-    assert scores[0]["all_around"] == 36.15
+    assert any(score["all_around"] == 36.15 for score in scores)
+
+
+def test_last_season_meets_follow_this_season():
+    meets = client.get("/api/meets").json()
+    seasons = [meet["season"] for meet in meets]
+    first_last = seasons.index("2025-26")
+    assert all(season == "2026-27" for season in seasons[:first_last])
+    assert all(season != "2026-27" for season in seasons[first_last:])
+    assert meets[0]["slug"] == "snow-much-fun-2026"
+
+
+def test_manual_scoreking_check(monkeypatch):
+    monkeypatch.setattr("app.api.routes.sync_scores_safe", lambda: {"checked": 2, "saved": 1, "meets": ["Let It Snow"]})
+    result = client.post("/api/scores/sync")
+    assert result.status_code == 200
+    assert result.json()["saved"] == 1
 
 
 def test_meet_has_four_events():

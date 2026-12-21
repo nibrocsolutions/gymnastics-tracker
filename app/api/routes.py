@@ -9,6 +9,7 @@ from app.media import MediaError, save_score_screenshot, save_upload, safe_join
 from app.models import Comment, Gymnast, Like, Media, Meet, MeetEvent, Score
 from app.ocr import parse_scores, read_score_image
 from app.schemas import CaptionIn, CommentIn, GymnastIn, LikeIn, MeetIn, ScoreIn
+from app.scoreking import sync_scores_safe
 from app.seed import GYM, ensure_events
 from app.service import (
     add_gymnast,
@@ -17,6 +18,7 @@ from app.service import (
     home_payload,
     media_out,
     meet_out,
+    ordered_meets,
     remove_media,
     save_score,
     score_out,
@@ -97,10 +99,9 @@ def create_gymnast(payload: GymnastIn, db: Session = Depends(get_db)) -> dict:
 
 @router.get("/api/meets")
 def list_meets(gymnast_id: int | None = None, db: Session = Depends(get_db)) -> list[dict]:
-    rows = (
+    rows = ordered_meets(
         db.query(Meet)
         .options(joinedload(Meet.links), joinedload(Meet.scores).joinedload(Score.meet))
-        .order_by(Meet.sort_order, Meet.start_date)
         .all()
     )
     return [meet_out(row, gymnast_id) for row in rows]
@@ -141,10 +142,11 @@ def create_meet(payload: MeetIn, db: Session = Depends(get_db)) -> dict:
 @router.get("/api/meets/{meet_id}")
 def get_meet(
     meet_id: int,
-    gymnast_id: int | None = None,
+    gymnast_id: str = "",
     visitor_name: str = "",
     db: Session = Depends(get_db),
 ) -> dict:
+    gymnast_id = int(gymnast_id) if str(gymnast_id).strip().isdigit() else None
     meet = _meet(db, meet_id)
     gymnasts = db.query(Gymnast).order_by(Gymnast.id).all()
     gymnast = next((row for row in gymnasts if row.id == gymnast_id), gymnasts[0] if gymnasts else None)
@@ -291,6 +293,11 @@ def delete_comment(comment_id: int, db: Session = Depends(get_db)) -> dict:
     return {"ok": True}
 
 
+@router.post("/api/scores/sync")
+def sync_scoreking() -> dict:
+    return sync_scores_safe()
+
+
 @router.get("/api/scores")
 def list_scores(gymnast_id: int | None = None, db: Session = Depends(get_db)) -> dict:
     gymnasts = db.query(Gymnast).order_by(Gymnast.id).all()
@@ -299,7 +306,8 @@ def list_scores(gymnast_id: int | None = None, db: Session = Depends(get_db)) ->
     if gymnast:
         query = query.filter(Score.gymnast_id == gymnast.id)
     rows = query.all()
-    rows.sort(key=lambda item: item.meet.start_date if item.meet else "")
+    meet_rank = {meet.id: index for index, meet in enumerate(ordered_meets(db.query(Meet).all()))}
+    rows.sort(key=lambda item: meet_rank.get(item.meet_id, 999))
     return {
         "gymnast": gymnast_out(gymnast) if gymnast else None,
         "gymnasts": [gymnast_out(row) for row in gymnasts],

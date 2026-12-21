@@ -16,6 +16,8 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-400}
       SCORE_SYNC_ENABLED: ${SCORE_SYNC_ENABLED:-true}
       SCORE_SYNC_HOURS: ${SCORE_SYNC_HOURS:-24}
+      SCORE_SYNC_MEET_MINUTES: ${SCORE_SYNC_MEET_MINUTES:-30}
+      TZ: ${TZ:-America/New_York}
     restart: unless-stopped
 
 volumes:
