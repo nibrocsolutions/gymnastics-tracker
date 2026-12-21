@@ -92,6 +92,10 @@ def test_upload_like_and_comment():
     file_response = client.get(f"/api/media/{media_id}/file")
     assert file_response.status_code == 200
     assert file_response.headers["content-type"].startswith("image/")
+    refreshed = client.get(f"/api/meets/{snow['id']}").json()
+    vault = next(event for event in refreshed["events"] if event["id"] == event_id)
+    assert vault["photo_count"] >= 1
+    assert vault["media"][0]["thumb_url"] == f"/api/media/{media_id}/thumb"
 
 
 def test_add_gymnast_creates_events():
