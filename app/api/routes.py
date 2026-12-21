@@ -125,10 +125,8 @@ async def upload_gymnast_photo(gymnast_id: int, photo: UploadFile = File(...), d
     return gymnast_out(row)
 
 
-@router.get("/api/gymnasts/{gymnast_id}/photo")
-def gymnast_photo(gymnast_id: int, db: Session = Depends(get_db)):
-    row = db.get(Gymnast, gymnast_id)
-    if not row or not row.photo_name:
+def _profile_file(row: Gymnast, photo_name: str | None = None):
+    if not row or not row.photo_name or (photo_name and row.photo_name != photo_name):
         raise HTTPException(404, "No profile picture yet.")
     try:
         path = safe_join(row.photo_name)
@@ -136,7 +134,21 @@ def gymnast_photo(gymnast_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, str(exc)) from exc
     if not path.exists():
         raise HTTPException(404, "That profile picture is missing.")
-    return FileResponse(path, media_type="image/jpeg")
+    return path
+
+
+@router.get("/api/gymnasts/{gymnast_id}/photo/{photo_name}")
+def gymnast_photo_file(gymnast_id: int, photo_name: str, db: Session = Depends(get_db)):
+    row = db.get(Gymnast, gymnast_id)
+    path = _profile_file(row, photo_name)
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@router.get("/api/gymnasts/{gymnast_id}/photo")
+def gymnast_photo(gymnast_id: int, db: Session = Depends(get_db)):
+    row = db.get(Gymnast, gymnast_id)
+    path = _profile_file(row)
+    return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/meets")

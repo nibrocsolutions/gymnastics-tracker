@@ -110,7 +110,7 @@ def test_profile_photo_sits_with_gymnast():
     buffer.seek(0)
     uploaded = client.post(f"/api/gymnasts/{gymnast_id}/photo", files={"photo": ("ella.jpg", buffer, "image/jpeg")})
     assert uploaded.status_code == 200, uploaded.text
-    assert uploaded.json()["photo_url"] == f"/api/gymnasts/{gymnast_id}/photo"
+    assert uploaded.json()["photo_url"].startswith(f"/api/gymnasts/{gymnast_id}/photo/profile-")
     photo = client.get(uploaded.json()["photo_url"])
     assert photo.status_code == 200
     assert photo.headers["content-type"].startswith("image/")

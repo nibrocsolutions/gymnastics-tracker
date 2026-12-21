@@ -3,9 +3,9 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import router
@@ -30,7 +30,7 @@ def index_html() -> str:
     html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     for asset in ("css/app.css", "js/app.js"):
         stamp = int((STATIC_DIR / asset).stat().st_mtime)
-        html = html.replace(f"/static/{asset}", f"/static/{asset}?v={stamp}", 1)
+        html = html.replace(f"/static/{asset}", f"/static/build/{stamp}/{asset}", 1)
     return html
 
 
@@ -87,6 +87,27 @@ async def _score_loop() -> None:
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(router)
+
+
+@app.middleware("http")
+async def keep_api_fresh(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    if path.startswith("/api/") and "/photo/" not in path:
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/static/build/{stamp}/{asset_path:path}")
+def versioned_static(stamp: str, asset_path: str) -> FileResponse:
+    allowed = {"css/app.css": "text/css", "js/app.js": "text/javascript"}
+    media_type = allowed.get(asset_path)
+    path = (STATIC_DIR / asset_path).resolve()
+    if not media_type or STATIC_DIR.resolve() not in path.parents or not path.is_file():
+        raise HTTPException(404, "That file is missing.")
+    return FileResponse(path, media_type=media_type, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
 app.mount("/static", FreshStaticFiles(directory=STATIC_DIR), name="static")
 
 
