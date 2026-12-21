@@ -1,0 +1,127 @@
+from io import BytesIO
+
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.database import Base, SessionLocal, engine
+from app.main import app
+from app.seed import seed_if_empty
+
+
+def setup_module():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_if_empty(db)
+    finally:
+        db.close()
+
+
+client = TestClient(app)
+
+
+def test_health_and_seed():
+    assert client.get("/api/health").json()["ok"] is True
+    home = client.get("/api/home").json()
+    assert home["gymnast"]["name"] == "Ella Corbin"
+    names = [meet["short_name"] for meet in home["meets"]]
+    assert "Snow Much Fun" in names
+    assert "Brittany Coppedge" in names
+    assert "Candyland" in names
+    assert "Coastal Classic" in names
+    assert "Stick It" in names
+    scores = client.get("/api/scores").json()["scores"]
+    assert scores[0]["all_around"] == 36.15
+
+
+def test_meet_has_four_events():
+    meets = client.get("/api/meets").json()
+    snow = next(meet for meet in meets if meet["slug"] == "snow-much-fun-2026")
+    detail = client.get(f"/api/meets/{snow['id']}").json()
+    kinds = [event["kind"] for event in detail["events"]]
+    assert kinds == ["vault", "bars", "beam", "floor"]
+    assert detail["links"]
+
+
+def test_upload_like_and_comment():
+    meets = client.get("/api/meets").json()
+    snow = next(meet for meet in meets if meet["slug"] == "snow-much-fun-2026")
+    detail = client.get(f"/api/meets/{snow['id']}").json()
+    event_id = detail["events"][0]["id"]
+    image = Image.new("RGB", (80, 80), (194, 24, 91))
+    buffer = BytesIO()
+    image.save(buffer, format="JPEG")
+    buffer.seek(0)
+    uploaded = client.post(
+        f"/api/events/{event_id}/media",
+        files=[("files", ("vault.jpg", buffer, "image/jpeg"))],
+        data={"caption": "Stuck landing"},
+    )
+    assert uploaded.status_code == 200, uploaded.text
+    media_id = uploaded.json()["saved"][0]
+    liked = client.post(f"/api/media/{media_id}/likes", json={"visitor_name": "Aunt May"})
+    assert liked.json()["like_count"] == 1
+    cheered = client.post(
+        f"/api/media/{media_id}/comments",
+        json={"visitor_name": "Coach Becky", "role": "coach", "body": "Beautiful stick!"},
+    )
+    assert cheered.json()["comments"][0]["body"] == "Beautiful stick!"
+    file_response = client.get(f"/api/media/{media_id}/file")
+    assert file_response.status_code == 200
+    assert file_response.headers["content-type"].startswith("image/")
+
+
+def test_add_gymnast_creates_events():
+    created = client.post("/api/gymnasts", json={"name": "Sample Teammate", "level": "Xcel Bronze"})
+    assert created.status_code == 200
+    gymnast_id = created.json()["id"]
+    meets = client.get("/api/meets").json()
+    detail = client.get(f"/api/meets/{meets[1]['id']}?gymnast_id={gymnast_id}").json()
+    assert len(detail["events"]) == 4
+
+
+def test_scan_score_screenshot():
+    image = Image.new("RGB", (900, 280), "white")
+    from PIL import ImageDraw, ImageFont
+
+    draw = ImageDraw.Draw(image)
+    draw.text((24, 24), "Ella Corbin", fill="black")
+    draw.text((24, 70), "Vault 9.150", fill="black")
+    draw.text((24, 110), "Bars 9.300", fill="black")
+    draw.text((24, 150), "Beam 8.850", fill="black")
+    draw.text((24, 190), "Floor 9.400", fill="black")
+    draw.text((24, 230), "All-Around 36.700", fill="black")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    buffer.seek(0)
+    meets = client.get("/api/meets").json()
+    snow = next(meet for meet in meets if meet["slug"] == "brittany-coppedge-2027")
+    home = client.get("/api/home").json()
+    scanned = client.post(
+        f"/api/meets/{snow['id']}/scores/scan",
+        data={"gymnast_id": str(home["gymnast"]["id"])},
+        files={"screenshot": ("scores.png", buffer, "image/png")},
+    )
+    assert scanned.status_code == 200, scanned.text
+    body = scanned.json()
+    assert body["vault"] == 9.15
+    assert body["all_around"] == 36.7
+
+
+def test_save_scores():
+    meets = client.get("/api/meets").json()
+    snow = next(meet for meet in meets if meet["slug"] == "snow-much-fun-2026")
+    home = client.get("/api/home").json()
+    saved = client.put(
+        f"/api/meets/{snow['id']}/scores",
+        json={
+            "gymnast_id": home["gymnast"]["id"],
+            "vault": 9.1,
+            "bars": 9.2,
+            "beam": 8.9,
+            "floor": 9.4,
+        },
+    )
+    assert saved.status_code == 200
+    assert saved.json()["all_around"] == 36.6

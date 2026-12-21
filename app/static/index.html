@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Meet Day" />
+    <meta name="theme-color" content="#c2185b" />
+    <title>Meet Day · Ella Corbin</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/static/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/css/app.css" />
+  </head>
+  <body>
+    <div class="sparkles" aria-hidden="true"></div>
+    <header class="topbar">
+      <a class="brand" href="#/" data-nav>
+        <span class="brand-mark">★</span>
+        <span>
+          <strong>Meet Day</strong>
+          <small>Ella Corbin · CGA</small>
+        </span>
+      </a>
+      <nav class="top-nav" id="top-nav"></nav>
+    </header>
+    <main id="app" class="app" tabindex="-1"></main>
+    <nav class="tabbar" id="tabbar"></nav>
+    <div id="toast" class="toast" hidden></div>
+    <dialog id="cheer-dialog">
+      <form method="dialog" id="cheer-form" class="sheet">
+        <h2>Who's cheering?</h2>
+        <p>Friends, family, and coaches can like and comment. This phone will remember you.</p>
+        <label>Your name <input name="visitor_name" maxlength="80" required autocomplete="name" /></label>
+        <label>I am a
+          <select name="role">
+            <option value="family">Family</option>
+            <option value="friend">Friend</option>
+            <option value="coach">Coach</option>
+          </select>
+        </label>
+        <div class="sheet-actions">
+          <button type="submit" class="btn primary" value="save">Save</button>
+          <button type="submit" class="btn ghost" value="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="/static/js/app.js"></script>
+  </body>
+</html>

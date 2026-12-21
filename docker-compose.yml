@@ -1,0 +1,20 @@
+services:
+  gymnastics-tracker:
+    build: .
+    image: gymnastics-tracker:latest
+    container_name: gymnastics-tracker
+    ports:
+      - "8093:8093"
+    volumes:
+      - gym-data:/data
+      - ${MEDIA_HOST_PATH:-./media}:/media
+    environment:
+      DATA_DIR: /data
+      MEDIA_DIR: /media
+      PORT: "8093"
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8093}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-400}
+    restart: unless-stopped
+
+volumes:
+  gym-data:
