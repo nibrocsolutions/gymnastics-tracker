@@ -4,6 +4,7 @@ import re
 import shutil
 import subprocess
 import uuid
+from io import BytesIO
 from pathlib import Path
 
 from fastapi import UploadFile
@@ -184,6 +185,26 @@ def delete_files(*names: str) -> None:
             safe_join(name).unlink(missing_ok=True)
         except MediaError:
             continue
+
+
+def save_profile_photo(data: bytes) -> str:
+    if not data:
+        raise MediaError("That photo was empty.")
+    try:
+        image = Image.open(BytesIO(data))
+        image.load()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise MediaError("That photo could not be opened. Try JPEG or HEIC from the iPhone.") from exc
+    image = ImageOps.exif_transpose(image) or image
+    rgb = image.convert("RGB")
+    side = min(rgb.size)
+    left = (rgb.width - side) // 2
+    top = (rgb.height - side) // 2
+    square = rgb.crop((left, top, left + side, top + side))
+    square = square.resize((256, 256), Image.Resampling.LANCZOS)
+    name = f"profile-{uuid.uuid4().hex}.jpg"
+    square.save(safe_join(name), format="JPEG", quality=86, optimize=True)
+    return name
 
 
 def save_score_screenshot(data: bytes, suffix: str = ".jpg") -> str:

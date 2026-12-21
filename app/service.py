@@ -41,6 +41,7 @@ def gymnast_out(row: Gymnast) -> dict:
         "division": row.division,
         "hometown": row.hometown,
         "bio": row.bio,
+        "photo_url": f"/api/gymnasts/{row.id}/photo" if row.photo_name else "",
     }
 
 
@@ -140,6 +141,7 @@ def event_out(row: MeetEvent, visitor_name: str = "") -> dict:
         "label": EVENT_LABELS.get(row.kind, row.kind),
         "short": EVENT_SHORT.get(row.kind, row.kind.upper()),
         "gymnast_name": row.gymnast.name if row.gymnast else "",
+        "photo_url": f"/api/gymnasts/{row.gymnast.id}/photo" if row.gymnast and row.gymnast.photo_name else "",
         "meet_name": row.meet.short_name if row.meet else "",
         "photo_count": len(photos),
         "video_count": len(videos),

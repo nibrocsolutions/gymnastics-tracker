@@ -83,6 +83,28 @@ button, input, select, textarea { font: inherit; }
   font-size: 1.2rem;
   box-shadow: var(--shadow);
 }
+.name-row { display: flex; align-items: center; gap: 14px; }
+.name-row h1 { margin: 0; }
+.profile-photo {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: rgba(255,255,255,.2);
+  color: white;
+  border: 3px solid rgba(255,255,255,.75);
+  font-weight: 800;
+  cursor: pointer;
+  position: relative;
+}
+.profile-photo img { width: 100%; height: 100%; object-fit: cover; }
+.profile-photo input { display: none; }
+.profile-photo.small { width: 36px; height: 36px; font-size: 0.72rem; border-width: 2px; }
+.profile-photo.static { cursor: default; }
+.topbar .profile-photo { background: #ffe3e0; color: var(--pink); border-color: #fff; }
 .brand small { display: block; color: var(--muted); font-weight: 700; }
 .top-nav { display: none; gap: 8px; }
 .top-nav a, .tabbar a {

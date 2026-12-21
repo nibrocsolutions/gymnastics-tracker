@@ -72,6 +72,47 @@ function paintNav() {
   document.getElementById("tabbar").innerHTML = navHtml(hash);
 }
 
+function initials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  return (parts.slice(0, 2).map((part) => part[0]).join("") || "?").toUpperCase();
+}
+
+function profilePhoto(gymnast, { editable = false, small = false } = {}) {
+  const url = gymnast?.photo_url || "";
+  const mark = url
+    ? `<img alt="${escapeHtml(gymnast?.name || "Gymnast")} profile" src="${escapeHtml(url)}" />`
+    : `<span>${initials(gymnast?.name)}</span>`;
+  const classes = `profile-photo${small ? " small" : ""}${editable ? "" : " static"}`;
+  if (!editable) return `<span class="${classes}">${mark}</span>`;
+  return `<label class="${classes}" title="${url ? "Change profile picture" : "Add profile picture"}">${mark}<input id="profile-file" type="file" accept="image/*,.heic,.heif" /></label>`;
+}
+
+function paintGymnast(gymnast) {
+  const slot = document.getElementById("brand-photo");
+  const label = document.getElementById("brand-gymnast");
+  if (slot) slot.outerHTML = profilePhoto(gymnast, { small: true }).replace('class="profile-photo small static"', 'id="brand-photo" class="profile-photo small static"');
+  if (label) label.textContent = gymnast?.name ? `${gymnast.name} · CGA` : "Ella Corbin · CGA";
+}
+
+function bindProfilePhoto(gymnast) {
+  const input = document.getElementById("profile-file");
+  if (!input || !gymnast?.id) return;
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const body = new FormData();
+    body.append("photo", file);
+    toast("Saving profile picture…");
+    try {
+      await api(`/api/gymnasts/${gymnast.id}/photo`, { method: "POST", body });
+      toast("Profile picture saved");
+      render();
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+}
+
 function gymnastPicker(gymnasts, selected, allowAdd = false) {
   if (!gymnasts?.length) return "";
   return `<label>Gymnast
@@ -142,12 +183,18 @@ function scorePills(score) {
 async function renderHome() {
   const data = await api(`/api/home${state.gymnastId ? `?gymnast_id=${state.gymnastId}` : ""}`);
   if (data.gymnast && !state.gymnastId) state.gymnastId = data.gymnast.id;
+  paintGymnast(data.gymnast);
   const next = data.next_meet;
   app.innerHTML = `
     <section class="hero">
       <div class="kicker">Carolina Gymnastics Academy · Wilmington</div>
-      <h1>${escapeHtml(data.gymnast?.name || "Meet Day")}</h1>
-      <p class="level-line">${escapeHtml([data.gymnast?.level, data.gymnast?.division].filter(Boolean).join(" · "))}</p>
+      <div class="name-row">
+        ${profilePhoto(data.gymnast, { editable: true })}
+        <div>
+          <h1>${escapeHtml(data.gymnast?.name || "Meet Day")}</h1>
+          <p class="level-line">${escapeHtml([data.gymnast?.level, data.gymnast?.division].filter(Boolean).join(" · "))}</p>
+        </div>
+      </div>
       <p>${escapeHtml(data.gymnast?.bio || "Track meets, scores, videos, and cheers.")}</p>
       <div class="hero-actions">
         <a class="btn primary" href="#/meets">Season meets</a>
@@ -188,6 +235,7 @@ async function renderHome() {
       </div>
     </section>`;
   bindPicker();
+  bindProfilePhoto(data.gymnast);
 }
 
 async function renderMeets() {
@@ -196,6 +244,7 @@ async function renderMeets() {
     api("/api/gymnasts"),
     api(`/api/meets${gymnastId ? `?gymnast_id=${gymnastId}` : ""}`),
   ]);
+  paintGymnast(gymnasts.find((gymnast) => gymnast.id === (gymnastId || gymnasts[0]?.id)));
   app.innerHTML = `
     <section class="section-head"><div><h1>Meets</h1><p class="muted">Tap a meet to open Vault, Bars, Beam, Floor, Award Ceremony, and pictures with friends, family, and coaches.</p></div></section>
     ${gymnastPicker(gymnasts, gymnastId || gymnasts[0]?.id)}
@@ -241,6 +290,7 @@ async function renderMeet(id) {
   const query = params.toString();
   const meet = await api(`/api/meets/${id}${query ? `?${query}` : ""}`);
   if (meet.gymnast) state.gymnastId = meet.gymnast.id;
+  paintGymnast(meet.gymnast);
   app.innerHTML = `
     <p><a class="back-link" href="#/meets">← All meets</a></p>
     <section class="hero">
@@ -253,7 +303,12 @@ async function renderMeet(id) {
         ${meet.website ? `<a class="btn gold" target="_blank" rel="noopener" href="${escapeHtml(meet.website)}">Meet info</a>` : ""}
       </div>
     </section>
-    <section class="section">${gymnastPicker(meet.gymnasts, meet.gymnast?.id)}</section>
+    <section class="section">
+      <div class="name-row">
+        ${profilePhoto(meet.gymnast, { small: true })}
+        <div style="flex:1">${gymnastPicker(meet.gymnasts, meet.gymnast?.id)}</div>
+      </div>
+    </section>
     <section class="section">
       <div class="section-head"><h2>Events</h2><span class="badge open">Click for videos & pictures</span></div>
       <div class="event-grid">
@@ -372,10 +427,11 @@ async function saveMeetScore(meetId, gymnastId, form, source) {
 
 async function renderEvent(id) {
   const event = await api(`/api/events/${id}?visitor_name=${encodeURIComponent(state.visitor?.name || "")}`);
+  paintGymnast({ id: event.gymnast_id, name: event.gymnast_name, photo_url: event.photo_url });
   app.innerHTML = `
     <p><a class="back-link" href="#/meets/${event.meet_id}">← ${escapeHtml(event.meet_name)}</a></p>
     <section class="hero">
-      <div class="kicker">${escapeHtml(event.gymnast_name)}</div>
+      <div class="name-row">${profilePhoto({ name: event.gymnast_name, photo_url: event.photo_url }, { small: true })}<div class="kicker">${escapeHtml(event.gymnast_name)}</div></div>
       <h1>${escapeHtml(event.label)}</h1>
       <p>Upload videos and pictures from the phone. Friends, family, and coaches can like and cheer each one.</p>
     </section>
@@ -483,8 +539,9 @@ function bindMedia(event) {
 async function renderScores() {
   const data = await api(`/api/scores${state.gymnastId ? `?gymnast_id=${state.gymnastId}` : ""}`);
   window.__gymnastNames = Object.fromEntries((data.gymnasts || []).map((g) => [g.id, g.name]));
+  paintGymnast(data.gymnast);
   app.innerHTML = `
-    <section class="section-head"><div><h1>Score book</h1><p class="muted">${escapeHtml(data.gymnast?.name || "")} across every meet.</p></div></section>
+    <section class="section-head"><div class="name-row">${profilePhoto(data.gymnast, { small: true })}<div><h1>Score book</h1><p class="muted">${escapeHtml(data.gymnast?.name || "")} across every meet.</p></div></div></section>
     ${gymnastPicker(data.gymnasts, data.gymnast?.id)}
     <section class="section scoreboard">
       <p class="muted">Meet Day checks ScoreKing once a day, and every 30 minutes on meet dates, including meets listed under another name such as Let It Snow.</p>

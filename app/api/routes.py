@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
 from app.database import get_db
-from app.media import MediaError, save_score_screenshot, save_upload, safe_join
+from app.media import MediaError, delete_files, save_profile_photo, save_score_screenshot, save_upload, safe_join
 from app.models import EVENT_ORDER, Comment, Gymnast, Like, Media, Meet, MeetEvent, Score
 from app.ocr import parse_scores, read_score_image
 from app.schemas import CaptionIn, CommentIn, GymnastIn, LikeIn, MeetIn, ScoreIn
@@ -99,6 +99,37 @@ def create_gymnast(payload: GymnastIn, db: Session = Depends(get_db)) -> dict:
     if settings.score_sync_enabled:
         result["score_sync"] = sync_scores_safe()
     return result
+
+
+@router.post("/api/gymnasts/{gymnast_id}/photo")
+async def upload_gymnast_photo(gymnast_id: int, photo: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
+    row = db.get(Gymnast, gymnast_id)
+    if not row:
+        raise HTTPException(404, "That gymnast is not on the list.")
+    try:
+        name = save_profile_photo(await photo.read())
+    except MediaError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    previous = row.photo_name
+    row.photo_name = name
+    db.commit()
+    if previous and previous != name:
+        delete_files(previous)
+    return gymnast_out(row)
+
+
+@router.get("/api/gymnasts/{gymnast_id}/photo")
+def gymnast_photo(gymnast_id: int, db: Session = Depends(get_db)):
+    row = db.get(Gymnast, gymnast_id)
+    if not row or not row.photo_name:
+        raise HTTPException(404, "No profile picture yet.")
+    try:
+        path = safe_join(row.photo_name)
+    except MediaError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    if not path.exists():
+        raise HTTPException(404, "That profile picture is missing.")
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @router.get("/api/meets")
